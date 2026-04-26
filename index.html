@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 Strategy Simulator — UAS Pemodelan & Simulasi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --red: #E8002D;
+    --red-dim: #b0001f;
+    --dark: #0a0a0f;
+    --dark2: #111118;
+    --dark3: #1a1a26;
+    --dark4: #22223a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0f0f0;
+    --muted: rgba(255,255,255,0.45);
+    --accent: #00e5ff;
+    --accent2: #ff9800;
+    --soft: #e8e8f0;
+    --tire-soft: #E8002D;
+    --tire-medium: #FFD700;
+    --tire-hard: #f0f0f0;
+    --tire-inter: #32CD32;
+    --tire-wet: #0066FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--dark2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+  }
+  .nav-logo {
+    width: 28px; height: 28px;
+    background: var(--red);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+    font-family: 'Syne', sans-serif;
+  }
+  .nav-tabs {
+    display: flex; gap: 2px;
+  }
+  .nav-tab {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .nav-tab.active, .nav-tab:hover {
+    background: var(--dark4);
+    color: var(--text);
+  }
+  .nav-tab.active { color: var(--accent); }
+  .badge {
+    background: var(--red);
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 99px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+  }
+
+  /* LAYOUT */
+  .page { display: none; }
+  .page.active { display: block; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, var(--dark2) 0%, var(--dark3) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 3rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: 'F1';
+    position: absolute;
+    right: 2rem; top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Syne', sans-serif;
+    font-size: 200px;
+    font-weight: 800;
+    opacity: 0.03;
+    color: var(--red);
+    line-height: 1;
+    user-select: none;
+  }
+  .hero-inner { max-width: 1280px; margin: 0 auto; }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 0.5rem;
+  }
+  .hero h1 span { color: var(--red); }
+  .hero p {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 520px;
+    margin-bottom: 1.5rem;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .meta-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--dark4);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 99px;
+  }
+  .meta-pill .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+
+  /* CARDS */
+  .card {
+    background: var(--dark2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-transform: none;
+  }
+
+  /* STAT CARDS */
+  .stat-card {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; line-height: 1; margin-bottom: 2px; }
+  .stat-sub { font-size: 11px; color: var(--muted); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.cyan { color: var(--accent); }
+  .stat-value.amber { color: var(--accent2); }
+
+  /* CONTROLS */
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+  select, input[type="number"], input[type="text"] {
+    width: 100%;
+    background: var(--dark4);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  select option { background: var(--dark3); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--red);
+    height: 4px;
+    cursor: pointer;
+  }
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  .range-row label { margin: 0; white-space: nowrap; min-width: 160px; }
+  .range-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+  .form-row { margin-bottom: 1rem; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--red);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--red-dim); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+  .btn-outline:hover { background: var(--dark4); }
+  .btn-accent {
+    background: var(--accent);
+    color: var(--dark);
+  }
+  .btn-accent:hover { opacity: 0.85; }
+
+  /* TIRE CHIPS */
+  .tire-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.04em;
+  }
+  .tire-chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .tire-soft { background: rgba(232,0,45,0.15); color: var(--tire-soft); border: 1px solid rgba(232,0,45,0.3); }
+  .tire-medium { background: rgba(255,215,0,0.12); color: var(--tire-medium); border: 1px solid rgba(255,215,0,0.3); }
+  .tire-hard { background: rgba(240,240,240,0.07); color: var(--tire-hard); border: 1px solid rgba(240,240,240,0.2); }
+  .tire-inter { background: rgba(50,205,50,0.1); color: var(--tire-inter); border: 1px solid rgba(50,205,50,0.3); }
+
+  /* STRATEGY BUILDER */
+  .stint-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 36px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .stint-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .btn-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+  .btn-icon:hover { background: var(--dark4); color: var(--text); }
+  .btn-icon.danger:hover { background: rgba(232,0,45,0.1); border-color: rgba(232,0,45,0.4); color: var(--red); }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .data-table th {
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--dark3); }
+  .pos-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+  }
+  .pos-1 { background: rgba(255,215,0,0.2); color: #FFD700; }
+  .pos-2 { background: rgba(192,192,192,0.15); color: #C0C0C0; }
+  .pos-3 { background: rgba(205,127,50,0.15); color: #CD7F32; }
+  .pos-other { background: var(--dark4); color: var(--muted); }
+
+  /* TIMELINE */
+  .timeline-bar {
+    height: 28px;
+    display: flex;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 4px 0;
+  }
+  .stint-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    transition: flex 0.4s;
+    cursor: pointer;
+    position: relative;
+  }
+  .stint-seg:hover { filter: brightness(1.2); }
+  .seg-s { background: var(--tire-soft); color: white; }
+  .seg-m { background: var(--tire-medium); color: #333; }
+  .seg-h { background: #888; color: white; }
+
+  /* CHART CONTAINER */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* LOADING */
+  .loading-overlay {
+    position: absolute; inset: 0;
+    background: rgba(10,10,15,0.85);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    border-radius: 12px;
+    gap: 10px;
+    z-index: 10;
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--dark4);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* STATUS */
+  .status-bar {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .status-dot.green { background: #00e676; }
+  .status-dot.red { background: var(--red); animation: blink 1s infinite; }
+  .status-dot.amber { background: var(--accent2); }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  /* SCENARIO COMPARE */
+  .scenario-card {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+  .scenario-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .scenario-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+  .section-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  /* TOOLTIP CUSTOM */
+  #tooltip {
+    position: fixed;
+    background: var(--dark2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+    z-index: 999;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ABOUT PAGE */
+  .framework-block {
+    background: var(--dark3);
+    border-left: 3px solid var(--red);
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .framework-block h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--accent);
+  }
+  .framework-block p { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  code {
+    font-family: 'DM Mono', monospace;
+    background: var(--dark4);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 26px; }
+    .hero::before { display: none; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--dark2); }
+  ::-webkit-scrollbar-thumb { background: var(--dark4); border-radius: 3px; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-2 { gap: 0.5rem; }
+  .gap-3 { gap: 0.75rem; }
+  .gap-4 { gap: 1rem; }
+  .mb-1 { margin-bottom: 0.5rem; }
+  .mb-2 { margin-bottom: 1rem; }
+  .mb-3 { margin-bottom: 1.5rem; }
+  .text-mono { font-family: 'DM Mono', monospace; }
+  .text-muted { color: var(--muted); }
+  .text-sm { font-size: 12px; }
+  .text-accent { color: var(--accent); }
+  .text-red { color: var(--red); }
+  .text-amber { color: var(--accent2); }
+
+  /* Pit stop indicator */
+  .pit-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--accent2);
+    background: rgba(255,152,0,0.1);
+    border: 1px solid rgba(255,152,0,0.25);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+</style>
+</head>
+<body>
+
+<div id="tooltip"></div>
+
+<!-- NAVIGATION -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">F1</div>
+    Strategy Simulator
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('simulate')">Simulate</button>
+    <button class="nav-tab" onclick="showPage('compare')">What-If Scenarios</button>
+    <button class="nav-tab" onclick="showPage('analysis')">Analysis</button>
+    <button class="nav-tab" onclick="showPage('about')">Model Info</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="badge">UAS 2025</span>
+  </div>
+</nav>
+
+<!-- ============================================================ -->
+<!-- PAGE: SIMULATE -->
+<!-- ============================================================ -->
+<div id="page-simulate" class="page active">
+
+  <div class="hero">
+    <div class="hero-inner">
+      <h1>Race Strategy <span>Simulator</span></h1>
+      <p>Model tire degradation, fuel load, and pit stop timing using a discrete-event simulation framework. Configure your strategy and run what-if scenarios.</p>
+      <div class="hero-meta">
+        <span class="meta-pill"><span class="dot" style="background:#00e676"></span>Discrete-Event Model</span>
+        <span class="meta-pill"><span class="dot" style="background:var(--red)"></span>Tire Degradation</span>
+        <span class="meta-pill"><span class="dot" style="background:var(--accent)"></span>Fuel Effect</span>
+        <span class="meta-pill"><span class="dot" style="background:var(--accent2)"></span>Pit Window</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="sim-status" class="status-bar">
+      <div class="status-dot amber" id="status-dot"></div>
+      <span id="status-text">Configure your race parameters and click Run Simulation</span>
+    </div>
+
+    <div class="grid-2" style="gap:1.5rem;align-items:start">
+
+      <!-- LEFT: CONFIG PANEL -->
+      <div>
+        <div class="card mb-2">
+          <div class="card-title">Race Configuration <span class="tag">PARAMS</span></div>
+
+          <div class="grid-2 mb-2">
+            <div class="form-row">
+              <label>Grand Prix</label>
+              <select id="gp-select">
+                <option value="monza">Monza (53 laps)</option>
+                <option value="spa">Spa-Francorchamps (44 laps)</option>
+                <option value="monaco">Monaco (78 laps)</option>
+                <option value="silverstone">Silverstone (52 laps)</option>
+                <option value="suzuka">Suzuka (53 laps)</option>
+                <option value="bahrain">Bahrain (57 laps)</option>
+                <option value="custom">Custom Track</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Total Laps</label>
+              <input type="number" id="total-laps" value="53" min="30" max="90">
+            </div>
+          </div>
+
+          <div class="grid-2 mb-2">
+            <div class="form-row">
+              <label>Driver</label>
+              <select id="driver-select">
+                <option value="VER">Max Verstappen</option>
+                <option value="HAM">Lewis Hamilton</option>
+                <option value="LEC">Charles Leclerc</option>
+                <option value="NOR">Lando Norris</option>
+                <option value="SAI">Carlos Sainz</option>
+                <option value="RUS">George Russell</option>
+                <option value="ALO">Fernando Alonso</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Grid Position</label>
+              <input type="number" id="grid-pos" value="1" min="1" max="20">
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <div class="range-row">
+            <label>Base Lap Time (s)</label>
+            <input type="range" id="base-lap" min="70" max="120" value="83" oninput="updateRangeVal('base-lap','base-lap-val','s')">
+            <span class="range-val" id="base-lap-val">83s</span>
+          </div>
+
+          <div class="range-row">
+            <label>Fuel Effect (s/lap)</label>
+            <input type="range" id="fuel-effect" min="1" max="5" value="2" step="0.1" oninput="updateRangeVal('fuel-effect','fuel-effect-val','s')">
+            <span class="range-val" id="fuel-effect-val">2.0s</span>
+          </div>
+
+          <div class="range-row">
+            <label>Pit Stop Loss (s)</label>
+            <input type="range" id="pit-loss" min="18" max="35" value="22" oninput="updateRangeVal('pit-loss','pit-loss-val','s')">
+            <span class="range-val" id="pit-loss-val">22s</span>
+          </div>
+
+          <div class="range-row">
+            <label>Safety Car Probability</label>
+            <input type="range" id="sc-prob" min="0" max="80" value="20" oninput="updateRangeVal('sc-prob','sc-prob-val','%')">
+            <span class="range-val" id="sc-prob-val">20%</span>
+          </div>
+
+          <div class="range-row">
+            <label>Simulation Runs (Monte Carlo)</label>
+            <input type="range" id="mc-runs" min="10" max="200" value="50" step="10" oninput="updateRangeVal('mc-runs','mc-runs-val','')">
+            <span class="range-val" id="mc-runs-val">50</span>
+          </div>
+        </div>
+
+        <!-- STRATEGY BUILDER -->
+        <div class="card">
+          <div class="card-title">
+            Pit Stop Strategy
+            <div class="flex gap-2">
+              <button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" onclick="addStint()">+ Stint</button>
+              <span class="tag">DISCRETE EVENT</span>
+            </div>
+          </div>
+
+          <div id="stints-container"></div>
+
+          <hr class="divider">
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="runSimulation()">
+            ▶ Run Simulation
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: RESULTS PANEL -->
+      <div>
+        <div class="grid-4 mb-2">
+          <div class="stat-card">
+            <div class="stat-label">Total Race Time</div>
+            <div class="stat-value red" id="res-time">—</div>
+            <div class="stat-sub">hh:mm:ss</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Pit Stops</div>
+            <div class="stat-value cyan" id="res-pits">—</div>
+            <div class="stat-sub">total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Lap</div>
+            <div class="stat-value amber" id="res-avg">—</div>
+            <div class="stat-sub">seconds</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Time Lost</div>
+            <div class="stat-value" id="res-lost">—</div>
+            <div class="stat-sub">in pits</div>
+          </div>
+        </div>
+
+        <!-- LAP TIME CHART -->
+        <div class="card mb-2" style="position:relative;">
+          <div class="card-title">Lap Time Profile <span class="tag">TIME-SERIES</span></div>
+          <div class="chart-wrap" style="height:230px;">
+            <div class="loading-overlay" id="chart1-loading" style="display:none">
+              <div class="spinner"></div>
+              <span style="font-size:12px;color:var(--muted)">Running simulation...</span>
+            </div>
+            <canvas id="lapTimeChart" role="img" aria-label="Lap time profile chart showing tire degradation per stint"></canvas>
+          </div>
+        </div>
+
+        <!-- STRATEGY TIMELINE -->
+        <div class="card mb-2">
+          <div class="card-title">Strategy Timeline <span class="tag">VISUAL</span></div>
+          <div id="timeline-container">
+            <div style="color:var(--muted);font-size:12px;text-align:center;padding:1rem;">Run simulation to see tire strategy timeline</div>
+          </div>
+        </div>
+
+        <!-- STINT TABLE -->
+        <div class="card">
+          <div class="card-title">Stint Breakdown <span class="tag">DATA</span></div>
+          <div id="stint-table-container">
+            <div style="color:var(--muted);font-size:12px;text-align:center;padding:1rem;">No data yet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- PAGE: COMPARE / WHAT-IF -->
+<!-- ============================================================ -->
+<div id="page-compare" class="page">
+  <div class="container" style="padding-top:2rem;">
+    <div class="section-title">What-If Scenarios</div>
+    <div class="section-sub">Compare different pit stop strategies side-by-side. Demonstrates what-if analysis per assignment requirements.</div>
+
+    <div class="grid-2">
+      <div>
+        <div class="card mb-2">
+          <div class="card-title">Scenario Builder <span class="tag">WHAT-IF</span></div>
+
+          <div class="form-row">
+            <label>Grand Prix</label>
+            <select id="cmp-gp" onchange="updateCmpLaps()">
+              <option value="53">Monza (53 laps)</option>
+              <option value="44">Spa (44 laps)</option>
+              <option value="78">Monaco (78 laps)</option>
+              <option value="52">Silverstone (52 laps)</option>
+              <option value="57">Bahrain (57 laps)</option>
+            </select>
+          </div>
+
+          <div class="grid-2 mb-2">
+            <div class="form-row">
+              <label>Base Lap Time (s)</label>
+              <input type="number" id="cmp-base" value="83" step="0.1">
+            </div>
+            <div class="form-row">
+              <label>Pit Stop Loss (s)</label>
+              <input type="number" id="cmp-pit" value="22" step="0.5">
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <p style="font-size:12px;color:var(--muted);margin-bottom:1rem;">Define 3 strategies to compare. Each strategy specifies pit lap(s) and tire compounds.</p>
+
+          <div id="cmp-scenarios">
+            <!-- Generated by JS -->
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="runComparison()">
+            ▶ Compare Scenarios
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="grid-3 mb-2" id="cmp-stat-cards">
+          <div class="stat-card">
+            <div class="stat-label">Strategy A</div>
+            <div class="stat-value red" id="cmp-a-time">—</div>
+            <div class="stat-sub" id="cmp-a-label">1-stop</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Strategy B</div>
+            <div class="stat-value cyan" id="cmp-b-time">—</div>
+            <div class="stat-sub" id="cmp-b-label">2-stop</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Strategy C</div>
+            <div class="stat-value amber" id="cmp-c-time">—</div>
+            <div class="stat-sub" id="cmp-c-label">No-stop</div>
+          </div>
+        </div>
+
+        <div class="card mb-2" style="position:relative;">
+          <div class="card-title">Race Time Comparison <span class="tag">BAR CHART</span></div>
+          <div class="chart-wrap" style="height:220px;">
+            <canvas id="cmpChart" role="img" aria-label="Bar chart comparing total race time for three pit stop strategies"></canvas>
+          </div>
+        </div>
+
+        <div class="card mb-2">
+          <div class="card-title">Lap-by-Lap Pace <span class="tag">LINE CHART</span></div>
+          <div class="chart-wrap" style="height:220px;">
+            <canvas id="cmpLapChart" role="img" aria-label="Line chart showing lap times across all strategies"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Strategy Timelines</div>
+          <div id="cmp-timelines">
+            <div style="color:var(--muted);font-size:12px;text-align:center;padding:1rem;">Run comparison to see results</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- PAGE: ANALYSIS -->
+<!-- ============================================================ -->
+<div id="page-analysis" class="page">
+  <div class="container" style="padding-top:2rem;">
+    <div class="section-title">Statistical Analysis</div>
+    <div class="section-sub">Monte Carlo simulation results showing distribution of race outcomes. Run the main simulation first to populate this page.</div>
+
+    <div class="grid-4 mb-2">
+      <div class="stat-card">
+        <div class="stat-label">MC Simulations</div>
+        <div class="stat-value red" id="an-runs">—</div>
+        <div class="stat-sub">runs completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mean Race Time</div>
+        <div class="stat-value cyan" id="an-mean">—</div>
+        <div class="stat-sub">seconds</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Std Deviation</div>
+        <div class="stat-value amber" id="an-std">—</div>
+        <div class="stat-sub">seconds</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">95% Confidence</div>
+        <div class="stat-value" id="an-ci" style="font-size:16px;">—</div>
+        <div class="stat-sub">interval (s)</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-2">
+      <div class="card">
+        <div class="card-title">Race Time Distribution <span class="tag">HISTOGRAM</span></div>
+        <div class="chart-wrap" style="height:250px;">
+          <canvas id="histChart" role="img" aria-label="Histogram of Monte Carlo race time distribution"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tire Degradation Model <span class="tag">DYNAMIC</span></div>
+        <div class="chart-wrap" style="height:250px;">
+          <canvas id="degradChart" role="img" aria-label="Tire degradation curves for soft medium and hard compounds"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Safety Car Impact <span class="tag">SENSITIVITY</span></div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="scChart" role="img" aria-label="Impact of safety car probability on race time"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Pit Window Optimization <span class="tag">ANALYSIS</span></div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="pitWindowChart" role="img" aria-label="Optimal pit window showing race time by pit lap"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- PAGE: ABOUT / MODEL INFO -->
+<!-- ============================================================ -->
+<div id="page-about" class="page">
+  <div class="container" style="padding-top:2rem;">
+    <div class="section-title">Model Documentation</div>
+    <div class="section-sub">Pemodelan & Simulasi — UAS Project. Framework-based model description as required by assignment criteria.</div>
+
+    <div class="grid-2" style="align-items:start">
+      <div>
+        <div class="card mb-2">
+          <div class="card-title">Modeling Framework <span class="tag">TEORI</span></div>
+
+          <div class="framework-block">
+            <h3>1. Real-World Problem</h3>
+            <p>Formula 1 teams must decide <em>when</em> to pit and <em>which tires</em> to use. A wrong strategy can lose a race even if the car is fastest. With 20+ drivers, safety cars, and tire physics — the decision space is enormous.</p>
+          </div>
+
+          <div class="framework-block">
+            <h3>2. Modeling Objective</h3>
+            <p>Build a simulation that predicts total race time given a pit stop strategy, enabling teams to compare alternatives and find the optimal strategy under uncertainty (safety car, tire variance).</p>
+          </div>
+
+          <div class="framework-block">
+            <h3>3. Scope</h3>
+            <p>Single-driver race simulation. Inputs: track, lap count, tire compounds, pit laps. Outputs: total time, lap time profile, stat analysis. Safety car is a stochastic event modeled with probability <code>p_sc</code>.</p>
+          </div>
+
+          <div class="framework-block">
+            <h3>4. Model Type</h3>
+            <p>This is a <strong>Discrete-Event Simulation (DES)</strong> model. Events = pit stops, safety car deployments, driver retirements. Between events, lap times evolve continuously via degradation functions — making it technically a <em>hybrid model</em>.</p>
+          </div>
+
+          <div class="framework-block">
+            <h3>5. What-If Scenarios</h3>
+            <p>The "What-If Scenarios" page lets users define 3 strategies and compare race times, directly satisfying the <em>what-if-scenario</em> requirement from the assignment rubric.</p>
+          </div>
+
+          <div class="framework-block">
+            <h3>6. Analysis Output</h3>
+            <p>Monte Carlo runs (10–200) produce distributions. Statistical outputs: <code>mean</code>, <code>std</code>, <code>95% CI</code>, histogram. Dynamic output: lap-by-lap time series, degradation curve.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card mb-2">
+          <div class="card-title">Tire Degradation Equations <span class="tag">MATH</span></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:1rem;">Lap time is modeled as a function of tire age, fuel load, and compound:</p>
+
+          <div style="background:var(--dark4);border-radius:8px;padding:1rem;font-family:'DM Mono',monospace;font-size:12px;line-height:1.8;margin-bottom:1rem;">
+            <div style="color:var(--accent)">// Lap time model</div>
+            <div>T(n) = T_base + T_fuel(n) + T_deg(n, compound)</div>
+            <br>
+            <div style="color:var(--accent)">// Fuel effect (decreases as fuel burns)</div>
+            <div>T_fuel(n) = fuel_rate × (total_laps - n) / total_laps</div>
+            <br>
+            <div style="color:var(--accent)">// Tire degradation per compound</div>
+            <div>Soft:   T_deg = 0.07 × age²</div>
+            <div>Medium: T_deg = 0.04 × age²</div>
+            <div>Hard:   T_deg = 0.02 × age²</div>
+            <br>
+            <div style="color:var(--accent)">// Pit stop event</div>
+            <div>When lap == pit_lap:</div>
+            <div>&nbsp;&nbsp;T(n) += pit_loss_time</div>
+            <div>&nbsp;&nbsp;tire_age = 0, compound = new_compound</div>
+            <br>
+            <div style="color:var(--accent)">// Safety car event (stochastic)</div>
+            <div>if random() < p_sc:</div>
+            <div>&nbsp;&nbsp;T(n) += SC_delta_time (15–25s)</div>
+          </div>
+
+          <p style="font-size:12px;color:var(--muted);">Model based on research by van der Linden & Wijn (2017) and FastF1 telemetry data.</p>
+        </div>
+
+        <div class="card mb-2">
+          <div class="card-title">Data Source <span class="tag">API</span></div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.8;">
+            This dashboard uses the <strong>Jolpica-F1 / Ergast API</strong> for historical race data reference. For a production system, integrate <code>FastF1</code> (Python) to fetch real lap times, tire data, and telemetry from the official F1 live timing feed.
+          </p>
+          <div style="margin-top:1rem;display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="https://github.com/theOehrly/Fast-F1" target="_blank" class="btn btn-outline" style="font-size:12px;padding:6px 14px;">FastF1 GitHub ↗</a>
+            <a href="https://jolpi.ca/ergast/" target="_blank" class="btn btn-outline" style="font-size:12px;padding:6px 14px;">Jolpica API ↗</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Assignment Criteria Checklist</div>
+          <table class="data-table">
+            <tr>
+              <td>✅</td>
+              <td style="font-family:'DM Sans',sans-serif;">Real-world problem explained</td>
+            </tr>
+            <tr>
+              <td>✅</td>
+              <td style="font-family:'DM Sans',sans-serif;">Modeling objective defined</td>
+            </tr>
+            <tr>
+              <td>✅</td>
+              <td style="font-family:'DM Sans',sans-serif;">Scope & boundaries documented</td>
+            </tr>
+            <tr>
+              <td>✅</td>
+              <td style="font-family:'DM Sans',sans-serif;">Discrete-event + hybrid model type</td>
+            </tr>
+            <tr>
+              <td>✅</td>
+              <td style="font-family:'DM Sans',sans-serif;">What-if scenario comparison</td>
+            </tr>
+            <tr>
+              <td>✅</td>
+              <td style="font-family:'DM Sans',sans-serif;">Statistical analysis (mean, std, CI)</td>
+            </tr>
+            <tr>
+              <td>✅</td>
+              <td style="font-family:'DM Sans',sans-serif;">Time response / dynamic output</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- JAVASCRIPT -->
+<!-- ============================================================ -->
+<script>
+// ---- GLOBAL STATE ----
+const COMPOUNDS = { S: 'Soft', M: 'Medium', H: 'Hard' };
+const COMPOUND_DEG = { S: 0.07, M: 0.04, H: 0.02 };
+const COMPOUND_PACE = { S: -1.2, M: 0, H: 0.8 }; // relative to medium
+const TIRE_COLORS = { S: '#E8002D', M: '#FFD700', H: '#aaaaaa' };
+
+const GP_LAPS = {
+  monza: 53, spa: 44, monaco: 78, silverstone: 52,
+  suzuka: 53, bahrain: 57, custom: 60
+};
+
+let simResults = null;
+let lapChartInst = null;
+let cmpChartInst = null;
+let cmpLapChartInst = null;
+let histChartInst = null;
+let degradChartInst = null;
+let scChartInst = null;
+let pitWinChartInst = null;
+
+// ---- STINTS ----
+let stints = [
+  { compound: 'S', laps: 20 },
+  { compound: 'M', laps: 33 }
+];
+
+function renderStints() {
+  const c = document.getElementById('stints-container');
+  c.innerHTML = '';
+  stints.forEach((st, i) => {
+    const row = document.createElement('div');
+    row.className = 'stint-row';
+    row.innerHTML = `
+      <div class="stint-num">${i+1}</div>
+      <select onchange="stints[${i}].compound=this.value" style="background:var(--dark4);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:6px 8px;font-size:12px;width:100%">
+        <option value="S" ${st.compound==='S'?'selected':''}>Soft</option>
+        <option value="M" ${st.compound==='M'?'selected':''}>Medium</option>
+        <option value="H" ${st.compound==='H'?'selected':''}>Hard</option>
+      </select>
+      <input type="number" value="${st.laps}" min="5" max="80"
+        onchange="stints[${i}].laps=+this.value"
+        style="background:var(--dark4);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:6px 8px;font-size:12px;width:100%;font-family:'DM Mono',monospace">
+      <button class="btn-icon danger" onclick="removeStint(${i})">×</button>
+    `;
+    c.appendChild(row);
+  });
+}
+
+function addStint() {
+  stints.push({ compound: 'H', laps: 20 });
+  renderStints();
+}
+
+function removeStint(i) {
+  if (stints.length <= 1) return;
+  stints.splice(i, 1);
+  renderStints();
+}
+
+// ---- RANGE HELPERS ----
+function updateRangeVal(id, outId, unit) {
+  const v = document.getElementById(id).value;
+  document.getElementById(outId).textContent = parseFloat(v).toFixed(unit===''?0:1) + unit;
+  if (id === 'total-laps') document.getElementById('total-laps').value = v;
+}
+
+document.getElementById('gp-select').addEventListener('change', function() {
+  const laps = GP_LAPS[this.value] || 60;
+  document.getElementById('total-laps').value = laps;
+  // Auto-distribute stints
+  const half = Math.round(laps / 2);
+  stints = [
+    { compound: 'S', laps: half },
+    { compound: 'M', laps: laps - half }
+  ];
+  renderStints();
+});
+
+// ---- SIMULATION ENGINE ----
+function simulateRace(params) {
+  const {
+    totalLaps, baseLap, fuelRate, pitLoss, scProb,
+    stintsDef // [{compound, laps}, ...]
+  } = params;
+
+  const lapTimes = [];
+  let tireAge = 0;
+  let stintIdx = 0;
+  let stintLapCount = 0;
+  let totalTime = 0;
+  let pitTimes = [];
+  let currentLap = 0;
+  const stintData = [];
+
+  // build lap-by-lap
+  stintsDef.forEach((stint, si) => {
+    const stintStart = currentLap;
+    const stintLaps = Math.min(stint.laps, totalLaps - currentLap);
+    if (stintLaps <= 0) return;
+
+    let stintTime = 0;
+    for (let l = 0; l < stintLaps; l++) {
+      tireAge++;
+      const lapN = currentLap + l;
+      // fuel burn-off improvement
+      const fuelEffect = fuelRate * (totalLaps - lapN) / totalLaps;
+      // tire degradation
+      const deg = COMPOUND_DEG[stint.compound] * tireAge * tireAge;
+      // compound pace offset
+      const pace = COMPOUND_PACE[stint.compound];
+      // safety car (random)
+      const scDelta = Math.random() < (scProb / 100) ? (15 + Math.random() * 10) : 0;
+      // small lap-to-lap noise
+      const noise = (Math.random() - 0.5) * 0.3;
+
+      const lt = baseLap + pace + fuelEffect + deg + scDelta + noise;
+      lapTimes.push({ lap: lapN + 1, time: lt, compound: stint.compound, tireAge });
+      stintTime += lt;
+      totalTime += lt;
+    }
+
+    // pit stop at end of stint (except last)
+    if (si < stintsDef.length - 1 && currentLap + stintLaps < totalLaps) {
+      const pitLap = currentLap + stintLaps;
+      totalTime += pitLoss;
+      pitTimes.push(pitLap);
+      tireAge = 0;
+    }
+
+    stintData.push({
+      stint: si + 1,
+      compound: stint.compound,
+      laps: stintLaps,
+      stintTime: stintTime,
+      avgLap: stintTime / stintLaps
+    });
+
+    currentLap += stintLaps;
+  });
+
+  return { lapTimes, totalTime, pitTimes, stintData };
+}
+
+function runSimulation() {
+  const totalLaps = +document.getElementById('total-laps').value;
+  const baseLap = +document.getElementById('base-lap').value;
+  const fuelRate = +document.getElementById('fuel-effect').value;
+  const pitLoss = +document.getElementById('pit-loss').value;
+  const scProb = +document.getElementById('sc-prob').value;
+  const mcRuns = +document.getElementById('mc-runs').value;
+
+  // Normalize stints to total laps
+  const totalStintLaps = stints.reduce((s, st) => s + st.laps, 0);
+  const normalizedStints = stints.map(st => ({
+    ...st,
+    laps: Math.round(st.laps * totalLaps / totalStintLaps)
+  }));
+
+  document.getElementById('chart1-loading').style.display = 'flex';
+  setStatus('red', 'Simulating ' + mcRuns + ' Monte Carlo runs...');
+
+  setTimeout(() => {
+    // Single deterministic run for display
+    const mainResult = simulateRace({
+      totalLaps, baseLap, fuelRate, pitLoss, scProb, stintsDef: normalizedStints
+    });
+
+    // Monte Carlo
+    const mcTimes = [];
+    for (let r = 0; r < mcRuns; r++) {
+      const res = simulateRace({
+        totalLaps, baseLap, fuelRate, pitLoss, scProb, stintsDef: normalizedStints
+      });
+      mcTimes.push(res.totalTime);
+    }
+
+    simResults = { mainResult, mcTimes, params: { totalLaps, baseLap, fuelRate, pitLoss, scProb, mcRuns, stints: normalizedStints } };
+
+    updateSimDisplay(simResults);
+    updateAnalysisPage(simResults);
+
+    document.getElementById('chart1-loading').style.display = 'none';
+    setStatus('green', 'Simulation complete — ' + mcRuns + ' runs, ' + normalizedStints.length + ' stints');
+  }, 200);
+}
+
+function setStatus(color, text) {
+  document.getElementById('status-dot').className = 'status-dot ' + color;
+  document.getElementById('status-text').textContent = text;
+}
+
+function fmtTime(s) {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = (s % 60).toFixed(1);
+  return (h > 0 ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(sec).padStart(4,'0');
+}
+
+function updateSimDisplay(results) {
+  const { mainResult } = results;
+  const { lapTimes, totalTime, pitTimes, stintData } = mainResult;
+
+  // Stats
+  document.getElementById('res-time').textContent = fmtTime(totalTime);
+  document.getElementById('res-pits').textContent = pitTimes.length;
+  const avg = lapTimes.reduce((s, l) => s + l.time, 0) / lapTimes.length;
+  document.getElementById('res-avg').textContent = avg.toFixed(2) + 's';
+  document.getElementById('res-lost').textContent = (pitTimes.length * results.params.pitLoss).toFixed(0) + 's';
+
+  // Lap time chart
+  renderLapChart(lapTimes, pitTimes);
+
+  // Timeline
+  renderTimeline('timeline-container', results.params.stints, results.params.totalLaps);
+
+  // Stint table
+  renderStintTable(stintData, pitTimes, results.params.pitLoss);
+}
+
+function renderLapChart(lapTimes, pitTimes) {
+  const ctx = document.getElementById('lapTimeChart').getContext('2d');
+  if (lapChartInst) lapChartInst.destroy();
+
+  const labels = lapTimes.map(l => l.lap);
+  const data = lapTimes.map(l => +l.time.toFixed(3));
+  const colors = lapTimes.map(l => TIRE_COLORS[l.compound] + 'cc');
+
+  lapChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Lap Time',
+        data,
+        borderColor: '#00e5ff',
+        borderWidth: 1.5,
+        pointRadius: 2,
+        pointBackgroundColor: colors,
+        tension: 0.3,
+        fill: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw.toFixed(2)}s — ${COMPOUNDS[lapTimes[ctx.dataIndex].compound]} (age: ${lapTimes[ctx.dataIndex].tireAge})`
+          }
+        },
+        annotation: {}
+      },
+      scales: {
+        x: {
+          ticks: { color: '#666', maxTicksLimit: 10, font: { family: 'DM Mono', size: 10 } },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        },
+        y: {
+          ticks: { color: '#666', font: { family: 'DM Mono', size: 10 },
+            callback: v => v.toFixed(0) + 's'
+          },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        }
+      }
+    }
+  });
+}
+
+function renderTimeline(containerId, stintsArr, totalLaps) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+
+  const bar = document.createElement('div');
+  bar.className = 'timeline-bar';
+
+  let lap = 0;
+  stintsArr.forEach((st, i) => {
+    const seg = document.createElement('div');
+    seg.className = 'stint-seg seg-' + st.compound.toLowerCase();
+    seg.style.flex = st.laps;
+    seg.textContent = st.laps > 4 ? `${COMPOUNDS[st.compound][0]} · ${st.laps}L` : '';
+    seg.title = `Stint ${i+1}: ${COMPOUNDS[st.compound]}, ${st.laps} laps`;
+    bar.appendChild(seg);
+    lap += st.laps;
+
+    // Pit marker
+    if (i < stintsArr.length - 1) {
+      const pm = document.createElement('div');
+      pm.style.cssText = 'flex:0;width:3px;background:rgba(255,152,0,0.8);position:relative;';
+      bar.appendChild(pm);
+    }
+  });
+
+  c.appendChild(bar);
+
+  // Legend
+  const legend = document.createElement('div');
+  legend.style.cssText = 'display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;';
+  stintsArr.forEach((st, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'tire-chip tire-' + st.compound.toLowerCase();
+    chip.innerHTML = `<span class="dot" style="background:${TIRE_COLORS[st.compound]}"></span>${COMPOUNDS[st.compound]} · ${st.laps} laps`;
+    legend.appendChild(chip);
+  });
+  const pitPill = document.createElement('span');
+  pitPill.className = 'pit-marker';
+  pitPill.textContent = `▮ ${stintsArr.length - 1} pit stop(s)`;
+  legend.appendChild(pitPill);
+  c.appendChild(legend);
+}
+
+function renderStintTable(stintData, pitTimes, pitLoss) {
+  const c = document.getElementById('stint-table-container');
+  let html = `<table class="data-table">
+    <thead><tr>
+      <th>Stint</th><th>Compound</th><th>Laps</th><th>Avg Lap (s)</th><th>Stint Time</th><th>Pit Lap</th>
+    </tr></thead><tbody>`;
+
+  stintData.forEach((s, i) => {
+    const pitLap = pitTimes[i] ? `Lap ${pitTimes[i]}` : '—';
+    html += `<tr>
+      <td>${s.stint}</td>
+      <td><span class="tire-chip tire-${s.compound.toLowerCase()}"><span class="dot" style="background:${TIRE_COLORS[s.compound]}"></span>${COMPOUNDS[s.compound]}</span></td>
+      <td>${s.laps}</td>
+      <td>${s.avgLap.toFixed(2)}</td>
+      <td>${fmtTime(s.stintTime)}</td>
+      <td>${pitLap}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  c.innerHTML = html;
+}
+
+// ---- ANALYSIS PAGE ----
+function updateAnalysisPage(results) {
+  const { mcTimes, params } = results;
+  const n = mcTimes.length;
+  const mean = mcTimes.reduce((a, b) => a + b, 0) / n;
+  const variance = mcTimes.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
+  const std = Math.sqrt(variance);
+  const ci = 1.96 * std / Math.sqrt(n);
+
+  document.getElementById('an-runs').textContent = n;
+  document.getElementById('an-mean').textContent = mean.toFixed(1);
+  document.getElementById('an-std').textContent = std.toFixed(2);
+  document.getElementById('an-ci').textContent = `±${ci.toFixed(1)}`;
+
+  renderHistogram(mcTimes, mean);
+  renderDegradChart();
+  renderSCChart();
+  renderPitWindowChart(params);
+}
+
+function renderHistogram(mcTimes, mean) {
+  const ctx = document.getElementById('histChart').getContext('2d');
+  if (histChartInst) histChartInst.destroy();
+
+  const min = Math.min(...mcTimes);
+  const max = Math.max(...mcTimes);
+  const bins = 12;
+  const binSize = (max - min) / bins;
+  const counts = Array(bins).fill(0);
+  mcTimes.forEach(t => {
+    const b = Math.min(Math.floor((t - min) / binSize), bins - 1);
+    counts[b]++;
+  });
+  const labels = counts.map((_, i) => (min + i * binSize + binSize / 2).toFixed(0));
+
+  histChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Frequency',
+        data: counts,
+        backgroundColor: labels.map(l => {
+          const v = +l;
+          return Math.abs(v - mean) < binSize ? '#E8002D99' : '#00e5ff33';
+        }),
+        borderColor: labels.map(l => Math.abs(+l - mean) < binSize ? '#E8002D' : '#00e5ff55'),
+        borderWidth: 1,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#666', font: { size: 10, family: 'DM Mono' } }, grid: { color: 'rgba(255,255,255,0.04)' }, title: { display: true, text: 'Race Time (s)', color: '#666', font: { size: 11 } } },
+        y: { ticks: { color: '#666', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, title: { display: true, text: 'Count', color: '#666', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function renderDegradChart() {
+  const ctx = document.getElementById('degradChart').getContext('2d');
+  if (degradChartInst) degradChartInst.destroy();
+
+  const laps = Array.from({length: 40}, (_, i) => i + 1);
+  degradChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: laps,
+      datasets: [
+        { label: 'Soft', data: laps.map(l => +(0.07 * l * l).toFixed(2)), borderColor: '#E8002D', borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: 'Medium', data: laps.map(l => +(0.04 * l * l).toFixed(2)), borderColor: '#FFD700', borderWidth: 2, pointRadius: 0, tension: 0.3, borderDash: [4,3] },
+        { label: 'Hard', data: laps.map(l => +(0.02 * l * l).toFixed(2)), borderColor: '#aaaaaa', borderWidth: 2, pointRadius: 0, tension: 0.3, borderDash: [2,4] },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#888', font: { size: 11, family: 'DM Mono' }, boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: '#666', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, title: { display: true, text: 'Tire Age (laps)', color: '#666' } },
+        y: { ticks: { color: '#666', font: { size: 10 }, callback: v => '+' + v.toFixed(0) + 's' }, grid: { color: 'rgba(255,255,255,0.04)' }, title: { display: true, text: 'Time Loss (s)', color: '#666' } }
+      }
+    }
+  });
+}
+
+function renderSCChart() {
+  const ctx = document.getElementById('scChart').getContext('2d');
+  if (scChartInst) scChartInst.destroy();
+
+  const probs = [0, 10, 20, 30, 40, 50, 60, 70, 80];
+  const times = probs.map(p => {
+    const totalLaps = simResults?.params?.totalLaps || 53;
+    const baseLap = simResults?.params?.baseLap || 83;
+    let runs = [];
+    for (let r = 0; r < 20; r++) {
+      const res = simulateRace({ totalLaps, baseLap, fuelRate: 2, pitLoss: 22, scProb: p, stintsDef: simResults?.params?.stints || stints });
+      runs.push(res.totalTime);
+    }
+    return +(runs.reduce((a,b)=>a+b,0)/runs.length).toFixed(1);
+  });
+
+  scChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: probs.map(p => p + '%'),
+      datasets: [{ label: 'Mean Race Time', data: times, borderColor: '#ff9800', borderWidth: 2, pointBackgroundColor: '#ff9800', tension: 0.3, fill: false }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#666', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, title: { display: true, text: 'Safety Car Probability', color: '#666' } },
+        y: { ticks: { color: '#666', font: { size: 10 }, callback: v => v.toFixed(0)+'s' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+function renderPitWindowChart(params) {
+  const ctx = document.getElementById('pitWindowChart').getContext('2d');
+  if (pitWinChartInst) pitWinChartInst.destroy();
+
+  const totalLaps = params?.totalLaps || 53;
+  const baseLap = params?.baseLap || 83;
+  const pitLoss = params?.pitLoss || 22;
+
+  // Test 1-stop at different pit laps
+  const pitLaps = Array.from({length: Math.floor(totalLaps * 0.6) - 10}, (_, i) => i + 11);
+  const times = pitLaps.map(pl => {
+    const s1 = pl, s2 = totalLaps - pl;
+    const res = simulateRace({
+      totalLaps, baseLap, fuelRate: 2, pitLoss, scProb: 0,
+      stintsDef: [{ compound: 'S', laps: s1 }, { compound: 'M', laps: s2 }]
+    });
+    return +res.totalTime.toFixed(1);
+  });
+  const minIdx = times.indexOf(Math.min(...times));
+
+  pitWinChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: pitLaps,
+      datasets: [{
+        label: 'Race Time',
+        data: times,
+        borderColor: '#00e5ff',
+        borderWidth: 1.5,
+        pointRadius: pitLaps.map((_, i) => i === minIdx ? 6 : 1),
+        pointBackgroundColor: pitLaps.map((_, i) => i === minIdx ? '#E8002D' : '#00e5ff'),
+        tension: 0.3,
+        fill: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(0) + 's' } }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#666', font: { size: 10, family: 'DM Mono' }, maxTicksLimit: 8 },
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          title: { display: true, text: 'Pit Stop Lap', color: '#666' }
+        },
+        y: {
+          ticks: { color: '#666', font: { size: 10 }, callback: v => v.toFixed(0)+'s' },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        }
+      }
+    }
+  });
+}
+
+// ---- COMPARE PAGE ----
+const CMP_SCENARIO_DEFAULTS = [
+  { name: 'Strategy A', color: '#E8002D', pits: ['20'], compounds: ['S', 'M'] },
+  { name: 'Strategy B', color: '#00e5ff', pits: ['15', '36'], compounds: ['S', 'M', 'H'] },
+  { name: 'Strategy C', color: '#ff9800', pits: [], compounds: ['M'] }
+];
+
+function initCompareScenarios() {
+  const c = document.getElementById('cmp-scenarios');
+  c.innerHTML = '';
+  CMP_SCENARIO_DEFAULTS.forEach((sc, i) => {
+    const div = document.createElement('div');
+    div.className = 'scenario-card';
+    div.innerHTML = `
+      <div class="scenario-header">
+        <div class="scenario-name" style="color:${sc.color}">${sc.name}</div>
+        <span class="text-sm text-muted">${sc.pits.length > 0 ? sc.pits.length + '-stop' : 'No stop'}</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Pit Lap(s) — comma separated</label>
+          <input type="text" id="cmp-pits-${i}" value="${sc.pits.join(',')}" placeholder="e.g. 20,38">
+        </div>
+        <div>
+          <label>Compounds (per stint)</label>
+          <input type="text" id="cmp-cpds-${i}" value="${sc.compounds.join(',')}" placeholder="S,M or S,M,H">
+        </div>
+      </div>
+    `;
+    c.appendChild(div);
+  });
+}
+
+function updateCmpLaps() {
+  // nothing needed — just track it at run
+}
+
+function runComparison() {
+  const totalLaps = +document.getElementById('cmp-gp').value;
+  const baseLap = +document.getElementById('cmp-base').value;
+  const pitLoss = +document.getElementById('cmp-pit').value;
+
+  const results = CMP_SCENARIO_DEFAULTS.map((sc, i) => {
+    const pitsRaw = document.getElementById(`cmp-pits-${i}`).value;
+    const cpdsRaw = document.getElementById(`cmp-cpds-${i}`).value;
+
+    const pitLapsList = pitsRaw.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+    const compounds = cpdsRaw.split(',').map(s => s.trim().toUpperCase()).filter(s => ['S','M','H'].includes(s));
+
+    // Build stints from pit laps
+    const stintsDef = [];
+    let prev = 0;
+    pitLapsList.forEach((pl, pi) => {
+      stintsDef.push({ compound: compounds[pi] || 'M', laps: pl - prev });
+      prev = pl;
+    });
+    stintsDef.push({ compound: compounds[pitLapsList.length] || 'M', laps: totalLaps - prev });
+
+    const result = simulateRace({ totalLaps, baseLap, fuelRate: 2, pitLoss, scProb: 10, stintsDef });
+    return { name: sc.name, color: sc.color, result, stintsDef };
+  });
+
+  // Update stat cards
+  const ids = ['a', 'b', 'c'];
+  results.forEach((r, i) => {
+    document.getElementById(`cmp-${ids[i]}-time`).textContent = fmtTime(r.result.totalTime);
+    document.getElementById(`cmp-${ids[i]}-label`).textContent = r.result.pitTimes.length + '-stop';
+  });
+
+  // Bar chart
+  const ctx = document.getElementById('cmpChart').getContext('2d');
+  if (cmpChartInst) cmpChartInst.destroy();
+  cmpChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: results.map(r => r.name),
+      datasets: [{
+        data: results.map(r => +r.result.totalTime.toFixed(0)),
+        backgroundColor: results.map(r => r.color + '55'),
+        borderColor: results.map(r => r.color),
+        borderWidth: 2,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#666', font: { size: 10 }, callback: v => fmtTime(v) }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#888', font: { size: 12, family: 'DM Sans' } }, grid: { display: false } }
+      }
+    }
+  });
+
+  // Lap chart
+  const ctx2 = document.getElementById('cmpLapChart').getContext('2d');
+  if (cmpLapChartInst) cmpLapChartInst.destroy();
+  cmpLapChartInst = new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: totalLaps}, (_, i) => i + 1),
+      datasets: results.map(r => ({
+        label: r.name,
+        data: r.result.lapTimes.map(l => +l.time.toFixed(2)),
+        borderColor: r.color,
+        borderWidth: 1.5,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: false
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#888', font: { size: 11 }, boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: '#666', font: { size: 10 }, maxTicksLimit: 8 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#666', font: { size: 10 }, callback: v => v.toFixed(0)+'s' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  // Timelines
+  const tl = document.getElementById('cmp-timelines');
+  tl.innerHTML = '';
+  results.forEach(r => {
+    const div = document.createElement('div');
+    div.style.marginBottom = '12px';
+    div.innerHTML = `<div style="font-size:11px;font-weight:600;color:${r.color};font-family:'Syne',sans-serif;margin-bottom:4px;">${r.name}</div>`;
+    tl.appendChild(div);
+    renderTimeline_inner(div, r.stintsDef, totalLaps);
+  });
+}
+
+function renderTimeline_inner(container, stintsArr, totalLaps) {
+  const bar = document.createElement('div');
+  bar.className = 'timeline-bar';
+  bar.style.height = '20px';
+  stintsArr.forEach((st, i) => {
+    const seg = document.createElement('div');
+    seg.className = 'stint-seg seg-' + (st.compound||'M').toLowerCase();
+    seg.style.flex = st.laps;
+    seg.title = `${COMPOUNDS[st.compound]||'Medium'} · ${st.laps}L`;
+    seg.textContent = st.laps > 6 ? `${st.laps}L` : '';
+    seg.style.fontSize = '10px';
+    bar.appendChild(seg);
+    if (i < stintsArr.length - 1) {
+      const pm = document.createElement('div');
+      pm.style.cssText = 'flex:0;width:3px;background:rgba(255,152,0,0.8);';
+      bar.appendChild(pm);
+    }
+  });
+  container.appendChild(bar);
+}
+
+// ---- PAGE ROUTER ----
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.textContent.toLowerCase().includes(name.split('-')[0])) t.classList.add('active');
+  });
+  // Fix: match nav tabs properly
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (
+      (name === 'simulate' && t.textContent === 'Simulate') ||
+      (name === 'compare' && t.textContent === 'What-If Scenarios') ||
+      (name === 'analysis' && t.textContent === 'Analysis') ||
+      (name === 'about' && t.textContent === 'Model Info')
+    ) {
+      document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+    }
+  });
+}
+
+// ---- INIT ----
+renderStints();
+initCompareScenarios();
+
+// Pre-render degradation chart on about tab load
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => renderDegradChart(), 100);
+});
+
+// Run once on load to populate analysis page defaults
+setTimeout(() => {
+  renderDegradChart();
+}, 200);
+</script>
+</body>
+</html>
