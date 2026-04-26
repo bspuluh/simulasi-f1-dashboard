@@ -51,19 +51,7 @@ if random() < p_sc:
 | **Simulate** | Konfigurasi race, bangun strategi pit, jalankan simulasi + Monte Carlo |
 | **What-If Scenarios** | Bandingkan 3 strategi berbeda side-by-side |
 | **Analysis** | Histogram distribusi MC, degradasi ban, pit window optimal, safety car sensitivity |
-| **Model Info** | Dokumentasi framework pemodelan lengkap + checklist UAS |
-
----
-
-## ✅ Checklist Kriteria Dosen
-
-- [x] Jelaskan real-world problem
-- [x] Tujuan pemodelan didefinisikan  
-- [x] Scope & boundary model
-- [x] Model type: Discrete-Event + Hybrid
-- [x] What-if scenario (halaman dedicated)
-- [x] Analisis statistik: mean, std deviation, 95% CI
-- [x] Time response / dynamic output: lap time profile chart
+| **Model Info** | Dokumentasi framework pemodelan lengkap |
 
 ---
 
@@ -79,10 +67,10 @@ Untuk integrasi FastF1 penuh, diperlukan Python backend (Flask/FastAPI) yang di-
 
 ## 🛠️ Tech Stack
 
-- **Pure HTML/CSS/JavaScript** — tidak ada framework, tidak ada build step
+- **Pure HTML/CSS/JavaScript**
 - **Chart.js** — visualisasi data (CDN)
 - **Google Fonts** — Syne + DM Sans + DM Mono
-- **GitHub Pages** — hosting gratis
+- **GitHub Pages**
 
 ---
 
