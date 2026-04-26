@@ -3,16 +3,6 @@
 > **UAS — Pemodelan & Simulasi**  
 > Simulasi strategi balapan Formula 1 menggunakan Discrete-Event Simulation model.
 
-## 🌐 Live Demo
-Buka `index.html` langsung di browser — **tidak perlu server, tidak perlu install apapun!**
-
-Atau deploy ke GitHub Pages:
-1. Push repo ke GitHub
-2. Masuk ke Settings → Pages → Source: `main branch / root`
-3. Website langsung online di `https://username.github.io/repo-name`
-
----
-
 ## 📋 Tentang Project
 
 ### Real-World Problem
@@ -98,10 +88,8 @@ Untuk integrasi FastF1 penuh, diperlukan Python backend (Flask/FastAPI) yang di-
 
 ## 👥 Tim
 
-| Nama | NIM | Peran |
-|------|-----|-------|
-| ... | ... | ... |
-
-> Mata Kuliah: Pemodelan & Simulasi  
-> Dosen: ...  
-> Semester Genap 2024/2025
+| Nama | NIM |
+|------|-----|
+| Ben Majesty Adrah Nesta | 01082240016 |
+| Christopher Marchel Mark Gijoh | 01082240011 |
+| Yoel Sungkono | 01082240021 |
